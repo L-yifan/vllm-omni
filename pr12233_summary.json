@@ -1,0 +1,185 @@
+{
+  "pr": "vllm-project/vllm-omni#12233",
+  "target_main": "1f40690aa411ebf8aa9a84cbadc04b87c9c7676f",
+  "merge_base": "809c0d715c82d47517ed55c6ed96a7ea3796e6fd",
+  "candidate_head": "84b64e5c9329989e2392911b15fdcca09c94fff6",
+  "container_base": "eb8b991ff692c3c304472044ef18772c65bc7eee",
+  "vllm_version": "0.33.0",
+  "hardware": "Ascend 910C A3 (2 Die x 64 GiB HBM, CANN 9.2.1)",
+  "model": "MiniMax-H3-Image",
+  "topology": "TP=2, text_encoder_tp_size=2, layerwise text_encoder offload",
+  "microbench_300layers_tp2": {
+    "script": "bench_pr12233_tp2_sync.py",
+    "layers": 300,
+    "repetitions": 5,
+    "device_vote_p50_ms": 81.87,
+    "device_vote_p100_ms": 90.02,
+    "gloo_cpu_vote_p50_ms": 31.13,
+    "gloo_cpu_vote_p100_ms": 36.94,
+    "saved_p50_ms": 50.74,
+    "saved_p50_pct": 62.0,
+    "agreement_hits": "250/300 (exact match)"
+  },
+  "e2e_a3_tp2": {
+    "base": {
+      "peak_hbm_mib": [
+        42113,
+        42783
+      ],
+      "requests": [
+        {
+          "tag": "warmup",
+          "prompt": "A serene mountain lake at sunrise, ultra detailed, photorealistic",
+          "size": "1024x1024",
+          "seed": 101,
+          "e2e_s": 5.4182,
+          "raw_bytes": 3147060,
+          "raw_sha256": "3723bd213f866cb92ce4b30193961034108fa4c18bc62aef03102b58031ef5c8",
+          "pixel_sha256": "f39c70f701796e374df3ca99c5a125aa84cf43cbd67690a750cca546e25cc20b",
+          "preview": null,
+          "engine_s": 5.18
+        },
+        {
+          "tag": "cold_1",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 21.2088,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": "base_cold_1_1024.png",
+          "engine_s": 20.53
+        },
+        {
+          "tag": "warm_1a",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 20.5824,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": null,
+          "engine_s": 20.05
+        },
+        {
+          "tag": "warm_1b",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 19.9055,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": null,
+          "engine_s": 19.49
+        },
+        {
+          "tag": "cold_2",
+          "prompt": "清澈热带海底珊瑚礁，阳光穿透海面形成丁达尔光柱，色彩斑斓的热带鱼群，自然纪录片摄影",
+          "size": "4096x4096",
+          "seed": 43,
+          "e2e_s": 20.2703,
+          "raw_bytes": 50339724,
+          "raw_sha256": "e79d880280f8b5d5109614a84699d7bcc7aa64be1aac2b14bfa62214e4e76157",
+          "pixel_sha256": "91ba443446332f834381eeffe4e56106df61d6ca0664a70c0e46bf27d0036aee",
+          "preview": "base_cold_2_1024.png",
+          "engine_s": 19.99
+        },
+        {
+          "tag": "warm_2",
+          "prompt": "清澈热带海底珊瑚礁，阳光穿透海面形成丁达尔光柱，色彩斑斓的热带鱼群，自然纪录片摄影",
+          "size": "4096x4096",
+          "seed": 43,
+          "e2e_s": 19.6665,
+          "raw_bytes": 50339724,
+          "raw_sha256": "e79d880280f8b5d5109614a84699d7bcc7aa64be1aac2b14bfa62214e4e76157",
+          "pixel_sha256": "91ba443446332f834381eeffe4e56106df61d6ca0664a70c0e46bf27d0036aee",
+          "preview": null,
+          "engine_s": 19.39
+        }
+      ]
+    },
+    "pr12233": {
+      "peak_hbm_mib": [
+        42117,
+        41845
+      ],
+      "requests": [
+        {
+          "tag": "warmup",
+          "prompt": "A serene mountain lake at sunrise, ultra detailed, photorealistic",
+          "size": "1024x1024",
+          "seed": 101,
+          "e2e_s": 5.1699,
+          "raw_bytes": 3147060,
+          "raw_sha256": "3723bd213f866cb92ce4b30193961034108fa4c18bc62aef03102b58031ef5c8",
+          "pixel_sha256": "f39c70f701796e374df3ca99c5a125aa84cf43cbd67690a750cca546e25cc20b",
+          "preview": null,
+          "engine_s": 5.0
+        },
+        {
+          "tag": "cold_1",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 20.2539,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": "pr12233_cold_1_1024.png",
+          "engine_s": 19.86
+        },
+        {
+          "tag": "warm_1a",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 20.6686,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": null,
+          "engine_s": 20.13
+        },
+        {
+          "tag": "warm_1b",
+          "prompt": "雨后的江南古镇青石板街道，暖色灯笼倒映在湿润路面上，写实摄影风格，细节丰富",
+          "size": "4096x4096",
+          "seed": 42,
+          "e2e_s": 20.2618,
+          "raw_bytes": 50339724,
+          "raw_sha256": "962a04f164180fe710380df9a1672befa48af5acff79a2ad9cfd4d9cbb05b0dd",
+          "pixel_sha256": "c4b3b0b79950be260c8a0eea6d4cdae27ce56328500f9ddfd03ba83cefcf1f7e",
+          "preview": null,
+          "engine_s": 19.91
+        },
+        {
+          "tag": "cold_2",
+          "prompt": "清澈热带海底珊瑚礁，阳光穿透海面形成丁达尔光柱，色彩斑斓的热带鱼群，自然纪录片摄影",
+          "size": "4096x4096",
+          "seed": 43,
+          "e2e_s": 20.3622,
+          "raw_bytes": 50339724,
+          "raw_sha256": "e79d880280f8b5d5109614a84699d7bcc7aa64be1aac2b14bfa62214e4e76157",
+          "pixel_sha256": "91ba443446332f834381eeffe4e56106df61d6ca0664a70c0e46bf27d0036aee",
+          "preview": "pr12233_cold_2_1024.png",
+          "engine_s": 20.15
+        },
+        {
+          "tag": "warm_2",
+          "prompt": "清澈热带海底珊瑚礁，阳光穿透海面形成丁达尔光柱，色彩斑斓的热带鱼群，自然纪录片摄影",
+          "size": "4096x4096",
+          "seed": 43,
+          "e2e_s": 20.3504,
+          "raw_bytes": 50339724,
+          "raw_sha256": "e79d880280f8b5d5109614a84699d7bcc7aa64be1aac2b14bfa62214e4e76157",
+          "pixel_sha256": "91ba443446332f834381eeffe4e56106df61d6ca0664a70c0e46bf27d0036aee",
+          "preview": null,
+          "engine_s": 19.93
+        }
+      ]
+    }
+  }
+}
