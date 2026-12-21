@@ -1,0 +1,274 @@
+{
+  "pr_branch": "perf/preplace-resident-diffusion-components",
+  "upstream_base_sha": "1f40690aa411ebf8aa9a84cbadc04b87c9c7676f",
+  "pr_head_sha": "f8966800bffad6870a177c6b98f2b51984706d0b",
+  "runtime_verification_note": "Verified on Ascend 910C A3 (2-Die x 64 GiB HBM, 128 GiB cgroup) inside quay.io/ascend/vllm-omni:minimax-h3-image-a3 (base eb8b991ff) with identical single-variable DiffusersPipelineLoader hunk spliced cleanly.",
+  "model": "MiniMax-H3-Image (127 GB)",
+  "command_args": {
+    "tensor_parallel_size": 2,
+    "text_encoder_tp_size": 2,
+    "vae_use_tiling": true,
+    "diffusion_offload_config": {
+      "mode": "layer",
+      "components": [
+        "text_encoder"
+      ],
+      "layer_options": {
+        "text_encoder": {
+          "weight_transfer": "rank-local"
+        }
+      }
+    },
+    "diffusion_attention_backend": "FLASH_ATTN",
+    "mindie_sd_fa_type": "ascend_laser_attention"
+  },
+  "comparison": {
+    "startup_peak_total_rss_gib": {
+      "base": 116.13,
+      "pr": 67.47,
+      "delta_gib": -48.66,
+      "delta_pct": -41.9
+    },
+    "post_gen_total_rss_gib": {
+      "base": 116.41,
+      "pr": 67.86,
+      "delta_gib": -48.55
+    },
+    "cold_start_ready_sec": {
+      "base": 138.8,
+      "pr": 111.94,
+      "delta_sec": -26.86,
+      "delta_pct": -19.35
+    },
+    "hbm_post_gen_mib": {
+      "base": [
+        42192,
+        41921
+      ],
+      "pr": [
+        42205,
+        41935
+      ]
+    },
+    "bit_exact_image_parity": true
+  },
+  "base": {
+    "label": "base",
+    "startup": {
+      "ready": true,
+      "exit_code": null,
+      "ready_sec": 138.8,
+      "startup_peak_total_rss_mib": 118916.1,
+      "startup_peak_total_rss_gib": 116.13,
+      "startup_peak_usage_mib": 131072.0,
+      "startup_peak_cache_mib": 80313.1,
+      "post_ready_total_rss_mib": 118916.1,
+      "post_ready_total_rss_gib": 116.13,
+      "startup_peak_hbm_mib": [
+        40970,
+        40377
+      ],
+      "post_ready_hbm_mib": [
+        40649,
+        40377
+      ],
+      "samples_count": 59,
+      "samples_tail": [
+        {
+          "t": 128.1,
+          "rss_mib": 117209.1,
+          "usage_mib": 131063.9,
+          "hbm_mib": [
+            40641,
+            40371
+          ]
+        },
+        {
+          "t": 130.2,
+          "rss_mib": 117660.8,
+          "usage_mib": 131072.0,
+          "hbm_mib": [
+            40643,
+            40371
+          ]
+        },
+        {
+          "t": 132.7,
+          "rss_mib": 118721.8,
+          "usage_mib": 131072.0,
+          "hbm_mib": [
+            40649,
+            40375
+          ]
+        },
+        {
+          "t": 135.0,
+          "rss_mib": 118766.1,
+          "usage_mib": 131071.8,
+          "hbm_mib": [
+            40648,
+            40377
+          ]
+        },
+        {
+          "t": 137.4,
+          "rss_mib": 118913.9,
+          "usage_mib": 131071.9,
+          "hbm_mib": [
+            40648,
+            40377
+          ]
+        }
+      ]
+    },
+    "model_load_lines": [
+      "\u001b[0;36m(DiffusionWorker_TP1 pid=19028)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:15:34\u001b[0m \u001b[90m[diffusion_model_runner.py:411]\u001b[0m Model loading took 2.1864 GiB and 62.226703 seconds",
+      "\u001b[0;36m(DiffusionWorker_TP0 pid=19027)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:15:42\u001b[0m \u001b[90m[diffusion_model_runner.py:411]\u001b[0m Model loading took 2.1864 GiB and 70.197464 seconds"
+    ],
+    "preplace_lines": [],
+    "images": [
+      {
+        "id": "p1_riverside",
+        "prompt": "A cinematic wide-angle photograph of a quiet rain-washed old riverside street at twilight, warm lanterns reflecting on wet cobblestones, crisp architectural details, ultra-detailed photography",
+        "seed": 42,
+        "size": "4096x4096",
+        "elapsed_sec": 21.987,
+        "png_bytes": 50339724,
+        "sha256": "2ab409023db2fd1b2dfc4c76ede01942cc273f72fb48f418dc2ba504582a6d4a",
+        "preview_png": "/workspace/work/pr_cand_a/bench_out/base/base_p1_riverside_1024.png",
+        "post_gen_total_rss_gib": 116.41,
+        "post_gen_hbm_mib": [
+          42192,
+          41921
+        ]
+      },
+      {
+        "id": "p2_coral",
+        "prompt": "Vibrant underwater coral reef teeming with tropical fish and sunbeams piercing clear turquoise ocean water, sharp natural lighting, photorealistic marine documentary photography",
+        "seed": 108,
+        "size": "4096x4096",
+        "elapsed_sec": 21.579,
+        "png_bytes": 50339724,
+        "sha256": "8458d5294114a630a052eb9addad9c8defb5b6154661e6fea5cf157543fc0a51",
+        "preview_png": "/workspace/work/pr_cand_a/bench_out/base/base_p2_coral_1024.png",
+        "post_gen_total_rss_gib": 116.39,
+        "post_gen_hbm_mib": [
+          42192,
+          41921
+        ]
+      }
+    ],
+    "server_log": "/workspace/work/pr_cand_a/bench_out/base/server.log"
+  },
+  "pr": {
+    "label": "pr",
+    "startup": {
+      "ready": true,
+      "exit_code": null,
+      "ready_sec": 111.94,
+      "startup_peak_total_rss_mib": 69084.5,
+      "startup_peak_total_rss_gib": 67.47,
+      "startup_peak_usage_mib": 131072.0,
+      "startup_peak_cache_mib": 93962.9,
+      "post_ready_total_rss_mib": 69084.5,
+      "post_ready_total_rss_gib": 67.47,
+      "startup_peak_hbm_mib": [
+        41139,
+        40883
+      ],
+      "post_ready_hbm_mib": [
+        40662,
+        40391
+      ],
+      "samples_count": 48,
+      "samples_tail": [
+        {
+          "t": 101.8,
+          "rss_mib": 60539.5,
+          "usage_mib": 131072.0,
+          "hbm_mib": [
+            40655,
+            40385
+          ]
+        },
+        {
+          "t": 104.2,
+          "rss_mib": 62372.6,
+          "usage_mib": 131071.1,
+          "hbm_mib": [
+            40655,
+            40385
+          ]
+        },
+        {
+          "t": 106.7,
+          "rss_mib": 66931.9,
+          "usage_mib": 131071.9,
+          "hbm_mib": [
+            40656,
+            40385
+          ]
+        },
+        {
+          "t": 108.7,
+          "rss_mib": 69043.1,
+          "usage_mib": 131071.7,
+          "hbm_mib": [
+            40662,
+            40389
+          ]
+        },
+        {
+          "t": 111.1,
+          "rss_mib": 69083.4,
+          "usage_mib": 131065.4,
+          "hbm_mib": [
+            40662,
+            40391
+          ]
+        }
+      ]
+    },
+    "model_load_lines": [
+      "\u001b[0;36m(DiffusionWorker_TP0 pid=20785)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:18:47\u001b[0m \u001b[90m[diffusion_model_runner.py:411]\u001b[0m Model loading took 33.1393 GiB and 52.058761 seconds",
+      "\u001b[0;36m(DiffusionWorker_TP1 pid=20786)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:18:47\u001b[0m \u001b[90m[diffusion_model_runner.py:411]\u001b[0m Model loading took 33.1393 GiB and 52.323418 seconds"
+    ],
+    "preplace_lines": [
+      "\u001b[0;36m(DiffusionWorker_TP0 pid=20785)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:18:10\u001b[0m \u001b[90m[diffusers_loader.py:1235]\u001b[0m Pre-placed resident component(s) ['transformer'] on npu:0 before weight loading",
+      "\u001b[0;36m(DiffusionWorker_TP1 pid=20786)\u001b[0;0m \u001b[32mINFO\u001b[0m \u001b[90m12-20 17:18:11\u001b[0m \u001b[90m[diffusers_loader.py:1235]\u001b[0m Pre-placed resident component(s) ['transformer'] on npu:1 before weight loading"
+    ],
+    "images": [
+      {
+        "id": "p1_riverside",
+        "prompt": "A cinematic wide-angle photograph of a quiet rain-washed old riverside street at twilight, warm lanterns reflecting on wet cobblestones, crisp architectural details, ultra-detailed photography",
+        "seed": 42,
+        "size": "4096x4096",
+        "elapsed_sec": 21.668,
+        "png_bytes": 50339724,
+        "sha256": "2ab409023db2fd1b2dfc4c76ede01942cc273f72fb48f418dc2ba504582a6d4a",
+        "preview_png": "/workspace/work/pr_cand_a/bench_out/pr/pr_p1_riverside_1024.png",
+        "post_gen_total_rss_gib": 67.86,
+        "post_gen_hbm_mib": [
+          42205,
+          41935
+        ]
+      },
+      {
+        "id": "p2_coral",
+        "prompt": "Vibrant underwater coral reef teeming with tropical fish and sunbeams piercing clear turquoise ocean water, sharp natural lighting, photorealistic marine documentary photography",
+        "seed": 108,
+        "size": "4096x4096",
+        "elapsed_sec": 20.86,
+        "png_bytes": 50339724,
+        "sha256": "8458d5294114a630a052eb9addad9c8defb5b6154661e6fea5cf157543fc0a51",
+        "preview_png": "/workspace/work/pr_cand_a/bench_out/pr/pr_p2_coral_1024.png",
+        "post_gen_total_rss_gib": 67.84,
+        "post_gen_hbm_mib": [
+          42205,
+          41935
+        ]
+      }
+    ],
+    "server_log": "/workspace/work/pr_cand_a/bench_out/pr/server.log"
+  }
+}
