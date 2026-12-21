@@ -1,9 +1,10 @@
-"""Clean A/B benchmark for resident component pre-placement on Ascend A3.
+"""Clean alternating A/B benchmark for resident component pre-placement on Ascend A3.
 
-Measures startup cgroup anonymous RSS peak, total cgroup memory peak, cold-start
-readiness time, server `Model loading took ...` log lines, dual-die HBM usage,
-and 4096x4096 image generation bit-exact parity (SHA-256 + lossless 1024x1024
-preview PNGs) under identical vllm serve --omni arguments.
+Measures complete startup cgroup memory time-series (anonymous total_rss,
+reclaimable total_cache, total memory.usage_in_bytes, and memory.limit_in_bytes),
+cold-start readiness time, server `Model loading took ...` log lines, dual-die
+HBM usage, and unmodified raw server-returned 1024x1024 PNG outputs for exact
+byte-for-byte parity verification under identical vllm serve --omni arguments.
 """
 
 from __future__ import annotations
@@ -27,7 +28,10 @@ from PIL import Image
 MODEL_DIR = "/workspace/models/MiniMax-H3-Image"
 HOST = "127.0.0.1"
 PORT = 18091
-OUT_ROOT = pathlib.Path("/workspace/work/pr_cand_a/bench_out")
+OUT_ROOT = pathlib.Path("/workspace/work/pr_cand_a/bench_out_v2")
+IMAGE_SIZE = "1024x1024"
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 PROMPTS = [
     (
@@ -46,7 +50,12 @@ PROMPTS = [
 
 
 def read_cgroup_mem_mib() -> dict[str, float]:
-    res = {"total_rss_mib": 0.0, "total_cache_mib": 0.0, "usage_mib": 0.0}
+    res = {
+        "total_rss_mib": 0.0,
+        "total_cache_mib": 0.0,
+        "usage_mib": 0.0,
+        "limit_mib": 0.0,
+    }
     stat_path = pathlib.Path("/sys/fs/cgroup/memory/memory.stat")
     if stat_path.exists():
         for line in stat_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -56,6 +65,9 @@ def read_cgroup_mem_mib() -> dict[str, float]:
     usage_path = pathlib.Path("/sys/fs/cgroup/memory/memory.usage_in_bytes")
     if usage_path.exists():
         res["usage_mib"] = int(usage_path.read_text().strip()) / (1024.0 * 1024.0)
+    limit_path = pathlib.Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")
+    if limit_path.exists():
+        res["limit_mib"] = int(limit_path.read_text().strip()) / (1024.0 * 1024.0)
     return res
 
 
@@ -81,11 +93,12 @@ def wait_for_ready_and_sample(
     peak_rss = 0.0
     peak_usage = 0.0
     peak_cache = 0.0
+    limit_mib = 0.0
     peak_hbm: list[int] = []
     samples: list[dict[str, object]] = []
     ready = False
     exit_code: int | None = None
-    last_hbm_t = 0.0
+    last_sample_t = 0.0
 
     url = f"http://{HOST}:{PORT}/v1/models"
     while time.perf_counter() - t0 < timeout_sec:
@@ -94,19 +107,22 @@ def wait_for_ready_and_sample(
         peak_rss = max(peak_rss, mem["total_rss_mib"])
         peak_usage = max(peak_usage, mem["usage_mib"])
         peak_cache = max(peak_cache, mem["total_cache_mib"])
+        if mem["limit_mib"] > 0:
+            limit_mib = mem["limit_mib"]
         now = time.perf_counter()
-        if now - last_hbm_t >= 2.0:
+        if now - last_sample_t >= 2.0 or not samples:
             hbms = read_npu_hbm_mib()
             if hbms:
                 if not peak_hbm:
                     peak_hbm = list(hbms)
                 else:
                     peak_hbm = [max(a, b) for a, b in zip(peak_hbm, hbms)]
-            last_hbm_t = now
+            last_sample_t = now
             samples.append(
                 {
-                    "t": round(now - t0, 1),
+                    "t_sec": round(now - t0, 1),
                     "rss_mib": round(mem["total_rss_mib"], 1),
+                    "cache_mib": round(mem["total_cache_mib"], 1),
                     "usage_mib": round(mem["usage_mib"], 1),
                     "hbm_mib": hbms,
                 }
@@ -129,12 +145,23 @@ def wait_for_ready_and_sample(
     ready_sec = round(time.perf_counter() - t0, 2)
     final_mem = read_cgroup_mem_mib()
     final_hbm = read_npu_hbm_mib()
+    samples.append(
+        {
+            "t_sec": ready_sec,
+            "rss_mib": round(final_mem["total_rss_mib"], 1),
+            "cache_mib": round(final_mem["total_cache_mib"], 1),
+            "usage_mib": round(final_mem["usage_mib"], 1),
+            "hbm_mib": final_hbm,
+        }
+    )
     return {
         "ready": ready,
         "exit_code": exit_code,
         "ready_sec": ready_sec,
+        "cgroup_limit_gib": round(limit_mib / 1024.0, 2),
         "startup_peak_total_rss_mib": round(peak_rss, 1),
         "startup_peak_total_rss_gib": round(peak_rss / 1024.0, 2),
+        "startup_min_anon_headroom_gib": round((limit_mib - peak_rss) / 1024.0, 2) if limit_mib > 0 else None,
         "startup_peak_usage_mib": round(peak_usage, 1),
         "startup_peak_cache_mib": round(peak_cache, 1),
         "post_ready_total_rss_mib": round(final_mem["total_rss_mib"], 1),
@@ -142,7 +169,7 @@ def wait_for_ready_and_sample(
         "startup_peak_hbm_mib": peak_hbm,
         "post_ready_hbm_mib": final_hbm,
         "samples_count": len(samples),
-        "samples_tail": samples[-5:],
+        "samples": samples,
     }
 
 
@@ -153,7 +180,7 @@ def generate_images(out_dir: pathlib.Path, label: str) -> list[dict[str, object]
         payload = {
             "model": "MiniMax-H3-Image",
             "prompt": prompt,
-            "size": "4096x4096",
+            "size": IMAGE_SIZE,
             "n": 1,
             "num_inference_steps": 6,
             "guidance_scale": 1.0,
@@ -176,11 +203,11 @@ def generate_images(out_dir: pathlib.Path, label: str) -> list[dict[str, object]
         b64_str = body["data"][0]["b64_json"]
         png_bytes = base64.b64decode(b64_str)
         sha256 = hashlib.sha256(png_bytes).hexdigest()
-        img = Image.open(io.BytesIO(png_bytes))
-        w, h = img.size
-        preview = img.resize((1024, 1024), Image.Resampling.LANCZOS)
-        preview_path = out_dir / f"{label}_{pid}_1024.png"
-        preview.save(preview_path, format="PNG")
+        raw_path = out_dir / f"{label}_{pid}_raw_1024.png"
+        raw_path.write_bytes(png_bytes)
+
+        with Image.open(io.BytesIO(png_bytes)) as img:
+            w, h = img.size
 
         mem = read_cgroup_mem_mib()
         hbm = read_npu_hbm_mib()
@@ -193,12 +220,18 @@ def generate_images(out_dir: pathlib.Path, label: str) -> list[dict[str, object]
                 "elapsed_sec": elapsed,
                 "png_bytes": len(png_bytes),
                 "sha256": sha256,
-                "preview_png": str(preview_path),
+                "raw_png": raw_path.name,
                 "post_gen_total_rss_gib": round(mem["total_rss_mib"] / 1024.0, 2),
+                "post_gen_usage_gib": round(mem["usage_mib"] / 1024.0, 2),
+                "post_gen_cache_gib": round(mem["total_cache_mib"] / 1024.0, 2),
                 "post_gen_hbm_mib": hbm,
             }
         )
-        print(f"[{label}] {pid}: {w}x{h} {elapsed}s sha256={sha256[:16]} rss={records[-1]['post_gen_total_rss_gib']}GiB", flush=True)
+        print(
+            f"[{label}] {pid}: {w}x{h} {elapsed}s bytes={len(png_bytes)} "
+            f"sha256={sha256[:16]} rss={records[-1]['post_gen_total_rss_gib']}GiB",
+            flush=True,
+        )
     return records
 
 
@@ -294,9 +327,9 @@ def run_one(label: str) -> dict[str, object]:
                 except ProcessLookupError:
                     pass
                 proc.wait(timeout=10)
-            time.sleep(3.0)
+            time.sleep(5.0)
 
-    log_txt = log_path.read_text(encoding="utf-8", errors="ignore")
+    log_txt = ANSI_RE.sub("", log_path.read_text(encoding="utf-8", errors="ignore"))
     model_load_lines = [ln.strip() for ln in log_txt.splitlines() if "Model loading took" in ln]
     preplace_lines = [ln.strip() for ln in log_txt.splitlines() if "Pre-placed resident component" in ln]
 
@@ -306,10 +339,11 @@ def run_one(label: str) -> dict[str, object]:
         "model_load_lines": model_load_lines,
         "preplace_lines": preplace_lines,
         "images": images,
-        "server_log": str(log_path),
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps(summary, indent=2), flush=True)
+    compact = dict(summary)
+    compact["startup"] = {k: v for k, v in startup.items() if k != "samples"}
+    print(json.dumps(compact, indent=2), flush=True)
     return summary
 
 
